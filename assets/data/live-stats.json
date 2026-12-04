@@ -1,16 +1,15 @@
 {
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "askmyastro": {
-    "users": 5467,
-    "pageviews": 17174,
-    "visits": 6317,
-    "engaged": 5091,
-    "seconds": 265823,
+    "users": 5473,
+    "pageviews": 17180,
+    "visits": 6324,
+    "engaged": 5096,
+    "seconds": 265831,
     "series": {
       "metric": "users",
-      "from": "2026-11-03",
+      "from": "2026-11-04",
       "values": [
-        2,
         3,
         8,
         4,
@@ -39,23 +38,23 @@
         5,
         3,
         7,
+        5,
         5
       ]
     }
   },
   "filedownloader": {
-    "users": 8454,
-    "pageviews": 30087,
-    "visits": 10642,
-    "engaged": 8916,
-    "seconds": 939939,
-    "downloads": 882188,
-    "kb": 224171116.53320312,
+    "users": 8499,
+    "pageviews": 30156,
+    "visits": 10681,
+    "engaged": 8963,
+    "seconds": 944030,
+    "downloads": 885994,
+    "kb": 239395351.03125,
     "series": {
       "metric": "downloads",
-      "from": "2026-11-03",
+      "from": "2026-11-04",
       "values": [
-        2980,
         30,
         606,
         756,
@@ -84,23 +83,23 @@
         1233,
         2052,
         812,
-        1253
+        1253,
+        3806
       ]
     }
   },
   "discretedocs": {
-    "users": 231,
-    "pageviews": 471,
-    "visits": 295,
+    "users": 232,
+    "pageviews": 472,
+    "visits": 296,
     "engaged": 121,
     "seconds": 7267,
     "files": 68,
     "kb": 1029599,
     "series": {
       "metric": "files",
-      "from": "2026-11-03",
+      "from": "2026-11-04",
       "values": [
-        0,
         2,
         2,
         0,
@@ -125,6 +124,7 @@
         0,
         0,
         2,
+        0,
         0,
         0,
         0,
@@ -142,9 +142,8 @@
     "seconds": 1689,
     "series": {
       "metric": "users",
-      "from": "2026-11-03",
+      "from": "2026-11-04",
       "values": [
-        3,
         3,
         2,
         5,
@@ -173,21 +172,21 @@
         0,
         0,
         1,
+        0,
         0
       ]
     }
   },
   "portfolio": {
-    "users": 291,
-    "pageviews": 893,
-    "visits": 492,
-    "engaged": 287,
-    "seconds": 22343,
+    "users": 295,
+    "pageviews": 901,
+    "visits": 497,
+    "engaged": 289,
+    "seconds": 22500,
     "series": {
       "metric": "visits",
-      "from": "2026-11-03",
+      "from": "2026-11-04",
       "values": [
-        5,
         6,
         8,
         7,
@@ -216,13 +215,14 @@
         2,
         0,
         5,
-        2
+        2,
+        0
       ]
     }
   },
   "castbar": {
-    "clones": 178,
-    "uniques": 111,
+    "clones": 179,
+    "uniques": 112,
     "views": 31,
     "viewers": 27,
     "stars": 0,
@@ -507,6 +507,10 @@
       "2026-12-01": [
         2,
         1
+      ],
+      "2026-12-02": [
+        1,
+        1
       ]
     },
     "viewDays": {
@@ -749,14 +753,16 @@
       "2026-12-01": [
         0,
         0
+      ],
+      "2026-12-02": [
+        0,
+        0
       ]
     },
     "series": {
       "metric": "clones",
-      "from": "2026-11-02",
+      "from": "2026-11-04",
       "values": [
-        1,
-        0,
         1,
         1,
         1,
@@ -784,17 +790,18 @@
         0,
         0,
         0,
-        2
+        2,
+        1
       ]
     },
     "downloads": 12
   },
   "eyeshift": {
-    "clones": 223,
-    "uniques": 149,
-    "views": 224,
-    "viewers": 114,
-    "stars": 5,
+    "clones": 225,
+    "uniques": 151,
+    "views": 226,
+    "viewers": 116,
+    "stars": 6,
     "forks": 1,
     "days": {
       "2026-10-09": [
@@ -1012,6 +1019,10 @@
       "2026-12-01": [
         1,
         1
+      ],
+      "2026-12-02": [
+        2,
+        2
       ]
     },
     "viewDays": {
@@ -1230,13 +1241,16 @@
       "2026-12-01": [
         0,
         0
+      ],
+      "2026-12-02": [
+        2,
+        2
       ]
     },
     "series": {
       "metric": "clones",
-      "from": "2026-11-02",
+      "from": "2026-11-03",
       "values": [
-        2,
         4,
         7,
         0,
@@ -1265,13 +1279,14 @@
         2,
         1,
         0,
-        1
+        1,
+        2
       ]
     }
   },
   "switchboard": {
-    "clones": 846,
-    "uniques": 420,
+    "clones": 847,
+    "uniques": 421,
     "views": 23,
     "viewers": 19,
     "stars": 3,
@@ -1720,6 +1735,10 @@
       "2026-12-01": [
         1,
         1
+      ],
+      "2026-12-02": [
+        1,
+        1
       ]
     },
     "viewDays": {
@@ -1962,13 +1981,16 @@
       "2026-12-01": [
         0,
         0
+      ],
+      "2026-12-02": [
+        0,
+        0
       ]
     },
     "series": {
       "metric": "clones",
-      "from": "2026-11-02",
+      "from": "2026-11-03",
       "values": [
-        8,
         11,
         14,
         12,
@@ -1997,6 +2019,7 @@
         2,
         3,
         2,
+        1,
         1
       ]
     }
