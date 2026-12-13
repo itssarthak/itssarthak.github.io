@@ -1,16 +1,15 @@
 {
-  "updated": "2026-12-12",
+  "updated": "2026-12-13",
   "askmyastro": {
-    "users": 5560,
-    "pageviews": 17276,
+    "users": 5563,
+    "pageviews": 17279,
     "visits": 6417,
     "engaged": 5103,
-    "seconds": 266783,
+    "seconds": 266823,
     "series": {
       "metric": "users",
-      "from": "2026-11-12",
+      "from": "2026-11-13",
       "values": [
-        6,
         4,
         4,
         2,
@@ -39,23 +38,23 @@
         9,
         4,
         8,
-        5
+        5,
+        0
       ]
     }
   },
   "filedownloader": {
-    "users": 8737,
-    "pageviews": 30528,
-    "visits": 11078,
-    "engaged": 9218,
-    "seconds": 970135,
-    "downloads": 920978,
-    "kb": 307643763.17281425,
+    "users": 8755,
+    "pageviews": 30549,
+    "visits": 11108,
+    "engaged": 9229,
+    "seconds": 970517,
+    "downloads": 921142,
+    "kb": 304344282.57967037,
     "series": {
       "metric": "downloads",
-      "from": "2026-11-12",
+      "from": "2026-11-13",
       "values": [
-        435,
         3250,
         1121,
         76,
@@ -84,7 +83,8 @@
         3397,
         4279,
         2910,
-        5183
+        5183,
+        2649
       ]
     }
   },
@@ -98,9 +98,8 @@
     "kb": 1029599,
     "series": {
       "metric": "files",
-      "from": "2026-11-12",
+      "from": "2026-11-13",
       "values": [
-        7,
         3,
         1,
         4,
@@ -116,6 +115,7 @@
         0,
         0,
         2,
+        0,
         0,
         0,
         0,
@@ -135,18 +135,17 @@
   },
   "sparescreen": {
     "downloads": 19,
-    "users": 203,
-    "pageviews": 294,
-    "visits": 233,
+    "users": 204,
+    "pageviews": 295,
+    "visits": 234,
     "engaged": 67,
-    "seconds": 1735,
+    "seconds": 1742,
     "series": {
       "metric": "users",
-      "from": "2026-11-12",
+      "from": "2026-11-13",
       "values": [
         3,
         3,
-        3,
         0,
         1,
         3,
@@ -173,21 +172,21 @@
         2,
         1,
         0,
-        6
+        6,
+        2
       ]
     }
   },
   "portfolio": {
-    "users": 312,
-    "pageviews": 928,
-    "visits": 515,
-    "engaged": 293,
-    "seconds": 23267,
+    "users": 314,
+    "pageviews": 930,
+    "visits": 517,
+    "engaged": 294,
+    "seconds": 23268,
     "series": {
       "metric": "visits",
-      "from": "2026-11-12",
+      "from": "2026-11-13",
       "values": [
-        0,
         1,
         1,
         0,
@@ -216,7 +215,8 @@
         5,
         3,
         1,
-        1
+        1,
+        0
       ]
     }
   },
