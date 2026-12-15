@@ -1,17 +1,15 @@
 {
-  "updated": "2026-12-14",
+  "updated": "2026-12-15",
   "askmyastro": {
-    "users": 5576,
-    "pageviews": 17291,
-    "visits": 6432,
-    "engaged": 5108,
-    "seconds": 266835,
+    "users": 5642,
+    "pageviews": 17353,
+    "visits": 6481,
+    "engaged": 5111,
+    "seconds": 266942,
     "series": {
       "metric": "users",
-      "from": "2026-11-14",
+      "from": "2026-11-16",
       "values": [
-        4,
-        2,
         1,
         2,
         3,
@@ -39,23 +37,24 @@
         8,
         5,
         0,
-        3
+        3,
+        17,
+        62
       ]
     }
   },
   "filedownloader": {
-    "users": 8778,
-    "pageviews": 30578,
-    "visits": 11129,
-    "engaged": 9254,
-    "seconds": 971246,
-    "downloads": 921310,
-    "kb": 307711956.6486054,
+    "users": 8806,
+    "pageviews": 30605,
+    "visits": 11179,
+    "engaged": 9285,
+    "seconds": 972106,
+    "downloads": 922228,
+    "kb": 307933831.01505136,
     "series": {
       "metric": "downloads",
-      "from": "2026-11-14",
+      "from": "2026-11-15",
       "values": [
-        1121,
         76,
         2023,
         168,
@@ -84,24 +83,24 @@
         2910,
         5183,
         2649,
-        111
+        111,
+        182
       ]
     }
   },
   "discretedocs": {
-    "users": 262,
-    "pageviews": 507,
-    "visits": 326,
+    "users": 263,
+    "pageviews": 509,
+    "visits": 329,
     "engaged": 126,
-    "seconds": 7386,
+    "seconds": 7389,
     "files": 68,
     "kb": 1029599,
     "series": {
       "metric": "files",
-      "from": "2026-11-14",
+      "from": "2026-11-15",
       "values": [
-        1,
-        4,
+        0,
         7,
         3,
         4,
@@ -114,6 +113,7 @@
         0,
         0,
         2,
+        0,
         0,
         0,
         0,
@@ -142,9 +142,8 @@
     "seconds": 1922,
     "series": {
       "metric": "users",
-      "from": "2026-11-14",
+      "from": "2026-11-15",
       "values": [
-        3,
         0,
         1,
         3,
@@ -173,7 +172,8 @@
         0,
         6,
         2,
-        11
+        11,
+        0
       ]
     }
   },
@@ -185,9 +185,8 @@
     "seconds": 23275,
     "series": {
       "metric": "visits",
-      "from": "2026-11-14",
+      "from": "2026-11-15",
       "values": [
-        1,
         0,
         2,
         3,
@@ -216,6 +215,7 @@
         1,
         1,
         0,
+        2,
         2
       ]
     }
