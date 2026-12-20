@@ -1,16 +1,15 @@
 {
-  "updated": "2026-12-19",
+  "updated": "2026-12-20",
   "askmyastro": {
-    "users": 5693,
-    "pageviews": 17412,
-    "visits": 6544,
-    "engaged": 5111,
+    "users": 5701,
+    "pageviews": 17421,
+    "visits": 6552,
+    "engaged": 5113,
     "seconds": 267731,
     "series": {
       "metric": "users",
-      "from": "2026-11-19",
+      "from": "2026-11-20",
       "values": [
-        6,
         5,
         6,
         4,
@@ -39,23 +38,23 @@
         62,
         31,
         10,
-        6
+        6,
+        8
       ]
     }
   },
   "filedownloader": {
-    "users": 8876,
-    "pageviews": 30688,
-    "visits": 11229,
-    "engaged": 9304,
-    "seconds": 975042,
-    "downloads": 927230,
-    "kb": 311551298.2349371,
+    "users": 8900,
+    "pageviews": 30720,
+    "visits": 11234,
+    "engaged": 9313,
+    "seconds": 975516,
+    "downloads": 927398,
+    "kb": 311563913.349238,
     "series": {
       "metric": "downloads",
-      "from": "2026-11-19",
+      "from": "2026-11-20",
       "values": [
-        193,
         2343,
         2993,
         117,
@@ -84,13 +83,14 @@
         1082,
         222,
         1499,
-        2624
+        2624,
+        594
       ]
     }
   },
   "discretedocs": {
-    "users": 265,
-    "pageviews": 511,
+    "users": 266,
+    "pageviews": 512,
     "visits": 331,
     "engaged": 127,
     "seconds": 7486,
@@ -98,9 +98,8 @@
     "kb": 1029599,
     "series": {
       "metric": "files",
-      "from": "2026-11-19",
+      "from": "2026-11-20",
       "values": [
-        0,
         0,
         0,
         0,
@@ -109,6 +108,7 @@
         0,
         0,
         2,
+        0,
         0,
         0,
         0,
@@ -134,17 +134,16 @@
     }
   },
   "sparescreen": {
-    "downloads": 19,
-    "users": 226,
-    "pageviews": 317,
-    "visits": 256,
+    "downloads": 21,
+    "users": 227,
+    "pageviews": 318,
+    "visits": 257,
     "engaged": 73,
     "seconds": 1927,
     "series": {
       "metric": "users",
-      "from": "2026-11-19",
+      "from": "2026-11-20",
       "values": [
-        1,
         0,
         0,
         0,
@@ -173,21 +172,21 @@
         0,
         1,
         6,
-        5
+        5,
+        0
       ]
     }
   },
   "portfolio": {
-    "users": 321,
-    "pageviews": 943,
-    "visits": 527,
+    "users": 323,
+    "pageviews": 946,
+    "visits": 530,
     "engaged": 297,
-    "seconds": 23418,
+    "seconds": 23426,
     "series": {
       "metric": "visits",
-      "from": "2026-11-19",
+      "from": "2026-11-20",
       "values": [
-        1,
         4,
         3,
         1,
@@ -216,13 +215,14 @@
         0,
         1,
         5,
-        1
+        1,
+        2
       ]
     }
   },
   "castbar": {
-    "clones": 191,
-    "uniques": 121,
+    "clones": 192,
+    "uniques": 122,
     "views": 35,
     "viewers": 31,
     "stars": 0,
@@ -575,6 +575,10 @@
       "2026-12-18": [
         0,
         0
+      ],
+      "2026-12-19": [
+        1,
+        1
       ]
     },
     "viewDays": {
@@ -885,6 +889,10 @@
       "2026-12-18": [
         0,
         0
+      ],
+      "2026-12-19": [
+        0,
+        0
       ]
     },
     "series": {
@@ -914,16 +922,17 @@
         2,
         0,
         1,
-        0
+        0,
+        1
       ]
     },
     "downloads": 13
   },
   "eyeshift": {
-    "clones": 252,
-    "uniques": 174,
-    "views": 328,
-    "viewers": 145,
+    "clones": 254,
+    "uniques": 176,
+    "views": 329,
+    "viewers": 146,
     "stars": 5,
     "forks": 1,
     "days": {
@@ -1210,6 +1219,10 @@
       "2026-12-18": [
         1,
         1
+      ],
+      "2026-12-19": [
+        2,
+        2
       ]
     },
     "viewDays": {
@@ -1496,13 +1509,16 @@
       "2026-12-18": [
         2,
         1
+      ],
+      "2026-12-19": [
+        1,
+        1
       ]
     },
     "series": {
       "metric": "clones",
-      "from": "2026-11-19",
+      "from": "2026-11-20",
       "values": [
-        4,
         2,
         1,
         1,
@@ -1531,7 +1547,8 @@
         1,
         2,
         5,
-        1
+        1,
+        2
       ]
     }
   },
