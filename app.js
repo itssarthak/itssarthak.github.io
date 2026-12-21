@@ -268,7 +268,7 @@
   }
   // The contact Worker (contact-worker/) adds IP, location and a spam check, then sends through the same EmailJS template.
   // Empty until it is deployed; while empty, or if the Worker is down, mail goes straight to EmailJS as before.
-  var CONTACT_WORKER = '', TURNSTILE_SITEKEY = ''; // site key from Cloudflare → Turnstile (Invisible widget)
+  var CONTACT_WORKER = 'https://sarthak-contact.hisarthakchhabra.workers.dev/contact', TURNSTILE_SITEKEY = '0x4AAAAAAG7DJDEU2xbS9trH'; // site key from Cloudflare → Turnstile (Invisible widget)
   // Cloudflare Turnstile, invisible: proves a browser is behind the send. Loads on first use; a token works once.
   var tsLoad, tsWidget, tsToken = '', tsWait = [];
   function tsDone(t) { tsToken = t; tsWait.splice(0).forEach(function (f) { f(t); }); }

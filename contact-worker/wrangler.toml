@@ -27,7 +27,7 @@ crons = ["*/5 * * * *"]
 #   npx wrangler kv namespace create LEADS
 [[kv_namespaces]]
 binding = "LEADS"
-id = "PASTE_LEADS_NAMESPACE_ID"
+id = "55a704f798ed483aa32753cb99f57ca0"
 
 # Secrets (set with `wrangler secret put`, never committed):
 #   TURNSTILE_SECRET     Cloudflare dashboard → Turnstile → add widget (mode: Invisible, hostname sarthakchhabra.com)
@@ -40,7 +40,7 @@ id = "PASTE_LEADS_NAMESPACE_ID"
 # Deploy (from this folder). Keep the account on the Workers FREE plan: over the free limits requests fail with
 # errors instead of running up a bill. Do not add a payment method / Workers Paid for this.
 #   npx wrangler login
-#   npx wrangler kv namespace create LEADS            # paste the id above
+#   (done: KV "sarthak-contact-LEADS"; Turnstile widget "sarthakchhabra.com contact form", invisible)
 #   npx wrangler secret put TURNSTILE_SECRET
 #   source ~/.lan-drop.env; curl -s -H "Authorization: Bearer $DROP_TOKEN" \
 #     http://Sherkhans-Mac-mini.local:9930/out/contact-worker-secret.txt | npx wrangler secret put REACH_SECRET
