@@ -1,5 +1,6 @@
 // POST /contact: the portfolio's contact form lands here. We add what only the server can see (IP, rough location,
-// network), drop obvious spam, and send the email through EmailJS with the same service and template as before.
+// network), drop obvious spam, store the lead in KV, then send it to Sarthak's WhatsApp via homeAgent (and by
+// EmailJS too, only if EMAILJS_PRIVATE_KEY is set).
 
 const MIN_FILL_MS = 3000;           // a human takes longer than this to fill the form
 const MAX_BYTES = 10 * 1024;        // a real message with all its details is ~3 KB
@@ -49,7 +50,7 @@ export function buildEmail(body, req) {
   const where = [cf.city, cf.country].filter(Boolean).join(', ') || 'unknown location';
   const flag = emailFlag(body.email);
   const name = String(body.fullname || '').trim();
-  const text = [
+  const parts = [
     section('Message', [String(body.message || '').trim()]),
     section('Contact', [line('name', name), line('email', body.email + (flag ? '  ⚠ ' + flag : '')), line('phone', body.phone), line('sent via', body.via)]),
     section('Location', [line('ip', h.get('CF-Connecting-IP')), line('city', cf.city), line('region', cf.region),
@@ -63,9 +64,35 @@ export function buildEmail(body, req) {
     section('Source', [line('referrer', s.referrer || 'direct / none'), line('utm', s.utm), line('gclid', s.gclid), line('fbclid', s.fbclid),
       line('landing page', s.landing), line('current page', s.page), line('first referrer', s.firstReferrer), line('first landing', s.firstLanding),
       line('pages viewed', s.pages), line('time on site', s.timeOnSite), line('origin', h.get('Origin')), line('referer hdr', h.get('Referer'))]),
-    body.visitor ? section('Visitor details (from the browser)', [String(body.visitor)]) : null
-  ].filter(Boolean).join('\n\n');
-  return { subject: 'New lead: ' + (name || 'no name') + ' (' + where + ')' + (flag ? ' ⚠' : ''), text };
+  ];
+  const summary = parts.join('\n\n');
+  const text = body.visitor ? summary + '\n\n' + section('Visitor details (from the browser)', [String(body.visitor)]) : summary;
+  return { subject: 'New lead: ' + (name || 'no name') + ' (' + where + ')' + (flag ? ' ⚠' : ''), summary, text };
+}
+
+// Same request as ~/.local/bin/reach-sarthak: lands in Sarthak's WhatsApp via homeAgent.
+export async function reachHome(text, env) {
+  if (!env.REACH_SECRET) return false;
+  const body = JSON.stringify({ agentId: 'main', event: 'reach', payload: { text } });
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.REACH_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = [...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  try {
+    const r = await fetch(env.REACH_URL || 'https://reach.filedownloader.in/event', { method: 'POST', body,
+      headers: { 'Content-Type': 'application/json', 'X-Source': 'macbook', 'X-Signature': 'sha256=' + sig } });
+    return r.ok;
+  } catch { return false; }
+}
+
+async function sendEmailJs(body, subject, text, env) {
+  try {
+    const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ service_id: env.EMAILJS_SERVICE_ID, template_id: env.EMAILJS_TEMPLATE_ID,
+        user_id: env.EMAILJS_PUBLIC_KEY, accessToken: env.EMAILJS_PRIVATE_KEY,
+        template_params: { fullname: body.fullname, email: body.email, subject, message: text } })
+    });
+    return r.ok;
+  } catch { return false; }
 }
 
 export default {
@@ -104,14 +131,18 @@ export default {
     if (body.website) return reply(200, 'ok');
     if (typeof body.ms === 'number' && body.ms < MIN_FILL_MS) return reply(200, 'ok');
 
-    const { subject, text } = buildEmail(body, req);
-    const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ service_id: env.EMAILJS_SERVICE_ID, template_id: env.EMAILJS_TEMPLATE_ID,
-        user_id: env.EMAILJS_PUBLIC_KEY, accessToken: env.EMAILJS_PRIVATE_KEY,
-        template_params: { fullname: body.fullname, email: body.email, subject, message: text } })
-    });
-    if (!res.ok) return reply(502, 'mail service failed: ' + res.status);
+    const { subject, summary, text } = buildEmail(body, req);
+    // 1) Store first, so a lead survives the Mac mini or the mail service being down.
+    const id = new Date().toISOString() + '-' + crypto.randomUUID().slice(0, 8);
+    const record = { id, subject, text, ip, sent: { whatsapp: false, email: false } };
+    const save = () => env.LEADS ? env.LEADS.put('lead:' + id, JSON.stringify(record),
+      { metadata: { subject, whatsapp: record.sent.whatsapp, email: record.sent.email } }).then(() => true, () => false) : Promise.resolve(false);
+    const stored = await save();
+    // 2) WhatsApp via homeAgent (primary). 3) EmailJS, only if its private key is set.
+    record.sent.whatsapp = await reachHome(subject + '\n\n' + summary, env);
+    if (env.EMAILJS_PRIVATE_KEY) record.sent.email = await sendEmailJs(body, subject, text, env);
+    if (stored) await save(); // record what went out; unsent leads stay marked whatsapp:false
+    if (!stored && !record.sent.whatsapp && !record.sent.email) return reply(502, 'could not deliver');
     return reply(200, 'ok');
   }
 };

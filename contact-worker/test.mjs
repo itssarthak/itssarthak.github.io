@@ -1,5 +1,6 @@
 // node contact-worker/test.mjs
 import assert from 'node:assert';
+import { createHmac } from 'node:crypto';
 import worker, { emailFlag, buildEmail } from './src/index.js';
 
 assert.equal(emailFlag('jane@gmail.com'), '');
@@ -19,13 +20,19 @@ assert.equal(e.subject, 'New lead: Jane (Gurgaon, IN)');
 for (const s of ['Message', 'Contact', 'Location', 'Device', 'Source']) assert.ok(e.text.includes('———— ' + s), s);
 assert.ok(e.text.includes('AS24560 Airtel'));
 
-let sent = 0, verified = 0;
+let sent = 0, verified = 0, emails = 0, reachUp = true, lastReach;
 globalThis.fetch = async (url, init) => {
   if (String(url).includes('turnstile')) { verified++; return Response.json({ success: init.body.get('response') === 'good', hostname: 'sarthakchhabra.com' }); }
-  sent++; return new Response('OK');
+  if (String(url).includes('emailjs')) { emails++; return new Response('OK'); }
+  // reach: same body shape and signature as ~/.local/bin/reach-sarthak
+  assert.equal(init.headers['X-Signature'], 'sha256=' + createHmac('sha256', 'shh').update(init.body).digest('hex'));
+  assert.equal(init.headers['X-Source'], 'macbook');
+  lastReach = JSON.parse(init.body); assert.equal(lastReach.event, 'reach'); assert.equal(lastReach.agentId, 'main');
+  sent++; return new Response(reachUp ? '{"accepted":true}' : 'down', { status: reachUp ? 202 : 503 });
 };
+const kv = new Map(); const LEADS = { put: async (k, v, o) => { kv.set(k, { v: JSON.parse(v), meta: o.metadata }); } };
 const limiter = (max) => { const n = new Map(); return { limit: async ({ key }) => { n.set(key, (n.get(key) || 0) + 1); return { success: n.get(key) <= max }; } }; };
-const env = { ALLOWED_ORIGINS: 'https://sarthakchhabra.com', TURNSTILE_SECRET: 's', TURNSTILE_HOSTNAMES: 'sarthakchhabra.com', PER_IP: limiter(1), GLOBAL: limiter(3) };
+const env = { LEADS, REACH_SECRET: 'shh', ALLOWED_ORIGINS: 'https://sarthakchhabra.com', TURNSTILE_SECRET: 's', TURNSTILE_HOSTNAMES: 'sarthakchhabra.com', PER_IP: limiter(1), GLOBAL: limiter(3) };
 const st = async (r, en = env) => (await worker.fetch(r, en)).status;
 
 assert.equal(await st(req(ok, { origin: 'https://evil.com' })), 403);
@@ -40,5 +47,18 @@ assert.equal(sent, 0);
 assert.equal(await st(req(ok, { ip: 'b' })), 200);
 assert.equal(await st(req(ok, { ip: 'b' })), 429);                     // per-IP binding
 assert.equal(await st(req(ok, { ip: 'c' })), 429);                     // global cap (h, f, b already used 3)
-assert.equal(sent, 1);
+assert.equal(sent, 1); assert.equal(emails, 0);                       // no EmailJS without its private key
+assert.ok(lastReach.payload.text.startsWith('New lead: Jane (Gurgaon, IN)'));
+assert.ok(!lastReach.payload.text.includes('Visitor details'));           // WhatsApp gets the neat summary only
+assert.equal([...kv.values()].at(-1).meta.whatsapp, true);
+// Mac mini down: lead still stored, marked unsent, visitor still told "sent"
+reachUp = false;
+assert.equal(await st(req(ok, { ip: 'd' }), { ...env, GLOBAL: undefined }), 200);
+assert.equal([...kv.values()].at(-1).meta.whatsapp, false);
+// nothing worked at all: 502 so the page falls back to direct EmailJS
+assert.equal(await st(req(ok, { ip: 'e' }), { ...env, GLOBAL: undefined, LEADS: { put: async () => { throw 1; } } }), 502);
+// EmailJS key set: email goes too
+reachUp = true;
+assert.equal(await st(req(ok, { ip: 'g' }), { ...env, GLOBAL: undefined, EMAILJS_PRIVATE_KEY: 'p' }), 200);
+assert.equal(emails, 1);
 console.log('ok');
