@@ -183,6 +183,9 @@ footer p{color:var(--muted);margin-top:8px}
 .send-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .send-row .btn:disabled{opacity:.45;cursor:not-allowed}
 .form-msg{font-size:14px;color:var(--muted)}
+.form-note{margin:0;font-size:12px;color:var(--muted)}
+.contact label small{font-weight:400}
+.contact .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .form-msg.ok{color:var(--ok);font-weight:600}.form-msg.err{color:var(--acc);font-weight:600}
 .or{margin-top:22px!important;font-size:14px}
 .psst{margin-top:28px;font-size:13.5px;color:var(--muted)}

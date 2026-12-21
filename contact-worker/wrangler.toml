@@ -1,0 +1,52 @@
+name = "sarthak-contact"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://sarthakchhabra.com,https://www.sarthakchhabra.com"
+TURNSTILE_HOSTNAMES = "sarthakchhabra.com,www.sarthakchhabra.com"
+EMAILJS_SERVICE_ID = "service_okhl58i"
+EMAILJS_TEMPLATE_ID = "template_k5j1ftq"
+
+# Workers Rate Limiting: counts per 10 s or 60 s only, so 3-per-10-min is approximated (see src/index.js).
+[[ratelimits]]
+name = "PER_IP"
+namespace_id = "1001"
+simple = { limit = 1, period = 60 }    # 1 message per minute per IP
+
+[[ratelimits]]
+name = "GLOBAL"
+namespace_id = "1002"
+simple = { limit = 10, period = 60 }   # 10 messages per minute across everyone
+
+# Retries leads that WhatsApp didn't take yet (backoff 5 min → 6 h, gives up after 7 days).
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Every lead is saved here before anything is sent. Create it once and paste the id it prints:
+#   npx wrangler kv namespace create LEADS
+[[kv_namespaces]]
+binding = "LEADS"
+id = "55a704f798ed483aa32753cb99f57ca0"
+
+# Secrets (set with `wrangler secret put`, never committed):
+#   TURNSTILE_SECRET     Cloudflare dashboard → Turnstile → add widget (mode: Invisible, hostname sarthakchhabra.com)
+#   REACH_SECRET         homeAgent's own secret for the "contact-worker" source (NOT REACH_SARTHAK_SECRET, which can
+#                        prompt homeAgent). Signs the lead → WhatsApp message.
+#   EMAILJS_PRIVATE_KEY  optional; only if leads should also go by email. Then also set EMAILJS_PUBLIC_KEY, allow
+#                        "API access from non-browser applications" in EmailJS → Account → Security, and set the
+#                        template Subject to {{subject}}. Without it, no EmailJS dashboard work is needed.
+#
+# Deploy (from this folder). Keep the account on the Workers FREE plan: over the free limits requests fail with
+# errors instead of running up a bill. Do not add a payment method / Workers Paid for this.
+#   npx wrangler login
+#   (done: KV "sarthak-contact-LEADS"; Turnstile widget "sarthakchhabra.com contact form", invisible)
+#   npx wrangler secret put TURNSTILE_SECRET
+#   source ~/.lan-drop.env; curl -s -H "Authorization: Bearer $DROP_TOKEN" \
+#     http://Sherkhans-Mac-mini.local:9930/out/contact-worker-secret.txt | npx wrangler secret put REACH_SECRET
+#   (never print it; then tell homeAgent it is stored so it removes the file)
+#   npx wrangler deploy
+# Then in app.js set CONTACT_WORKER to the printed URL + "/contact" and TURNSTILE_SITEKEY to the widget's site key.
+# Queue: unsent:<id> waiting · lead:<id> delivered · failed:<id> gave up after 7 days.
+#   npx wrangler kv key list --binding LEADS --remote --prefix unsent:
+# Self-check: node contact-worker/test.mjs

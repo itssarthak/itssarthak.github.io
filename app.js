@@ -266,12 +266,53 @@
       el.onerror = function (e) { mailSdk = null; rej(e); }; document.head.appendChild(el);
     }));
   }
-  function sendMail(fields, via) { // fields: { fullname, email, message }; the visit details ride along inside the message
+  // The contact Worker (contact-worker/) adds IP, location and a spam check, then sends through the same EmailJS template.
+  // Empty until it is deployed; while empty, or if the Worker is down, mail goes straight to EmailJS as before.
+  var CONTACT_WORKER = 'https://sarthak-contact.hisarthakchhabra.workers.dev/contact', TURNSTILE_SITEKEY = '0x4AAAAAAG7DJDEU2xbS9trH'; // site key from Cloudflare → Turnstile (Invisible widget)
+  // Cloudflare Turnstile, invisible: proves a browser is behind the send. Loads on first use; a token works once.
+  var tsLoad, tsWidget, tsToken = '', tsWait = [];
+  function tsDone(t) { tsToken = t; tsWait.splice(0).forEach(function (f) { f(t); }); }
+  function loadTurnstile() {
+    return tsLoad || (tsLoad = new Promise(function (res, rej) {
+      var el = document.createElement('script');
+      el.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      el.onload = function () {
+        var box = document.createElement('div'); box.hidden = true; document.body.appendChild(box);
+        tsWidget = window.turnstile.render(box, { sitekey: TURNSTILE_SITEKEY, callback: tsDone,
+          'expired-callback': function () { tsToken = ''; }, 'error-callback': function () { tsDone(''); } });
+        res();
+      };
+      el.onerror = function (e) { tsLoad = null; rej(e); }; document.head.appendChild(el);
+    }));
+  }
+  function turnstileToken() { // resolves '' if it can't get one in 8 s; the Worker then refuses and the visitor sees the email fallback
+    return loadTurnstile().then(function () {
+      return tsToken || new Promise(function (res) { tsWait.push(res); setTimeout(function () { res(''); }, 8000); });
+    }, function () { return ''; });
+  }
+  function turnstileReset() { tsToken = ''; try { window.turnstile.reset(tsWidget); } catch (e) {} }
+  function sendMail(fields, via) { // fields: { fullname, email, message, phone?, website? (honeypot), started? }; visit details ride along
     var uad = navigator.userAgentData; // Chromium only: the real OS version and device model (the UA string freezes them)
     var hints = uad && uad.getHighEntropyValues ? uad.getHighEntropyValues(['platformVersion', 'model', 'architecture']).catch(function () { return null; }) : Promise.resolve(null);
-    return Promise.all([loadMail(), hints]).then(function (r) {
-      var body = fields.message + '\n\n' + visitorInfo(via, r[1]);
-      return r[0].send('service_okhl58i', 'template_k5j1ftq', { fullname: fields.fullname, email: fields.email, message: body });
+    return hints.then(function (h) {
+      var visitor = visitorInfo(via, h);
+      var direct = function () {
+        return loadMail().then(function (m) {
+          var body = fields.message + '\n\n' + (fields.phone ? 'phone:        ' + fields.phone + '\n' : '') + visitor;
+          return m.send('service_okhl58i', 'template_k5j1ftq', { fullname: fields.fullname, email: fields.email, message: body });
+        });
+      };
+      if (!CONTACT_WORKER) return direct();
+      return turnstileToken().then(function (token) {
+        turnstileReset();
+        return fetch(CONTACT_WORKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          fullname: fields.fullname, email: fields.email, phone: fields.phone || '', message: fields.message, website: fields.website || '',
+          token: token, ms: Date.now() - (fields.started || sess.start), via: via, visitor: visitor, client: clientInfo(h) }) });
+      }).then(function (r) {
+          if (r.ok) return r;
+          if (r.status >= 500) return direct(); // Worker or mail service down: old path
+          throw new Error('rejected ' + r.status); // spam guard said no: don't route around it
+        }, direct); // network error / Worker unreachable
     });
   }
 
@@ -293,6 +334,25 @@
   var firstSeen = (function () {
     try { var f = localStorage.getItem('sv.first'); if (!f) { f = String(Date.now()); localStorage.setItem('sv.first', f); return null; } return +f; } catch (e) { return null; }
   })();
+  var firstSrc = (function () { // where this visitor came from the very first time (kept across visits)
+    try { var x = JSON.parse(localStorage.getItem('sv.firstSrc')); if (x) return x;
+      x = { ref: sess.ref, landing: sess.landing }; localStorage.setItem('sv.firstSrc', JSON.stringify(x)); return x; } catch (e) { return {}; }
+  })();
+  function clientInfo(hints) { // structured copy of the visit for the Worker's Source and Device sections
+    var n = navigator, ua = n.userAgent || '', q = new URLSearchParams(sess.landing.split('?')[1] || ''), tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+    var touch = n.maxTouchPoints > 0, mins = Math.round((Date.now() - sess.start) / 60000);
+    return {
+      source: { referrer: sess.ref, utm: Object.keys(sess.utm).map(function (k) { return k + '=' + sess.utm[k]; }).join(' '),
+        gclid: q.get('gclid') || '', fbclid: q.get('fbclid') || '', landing: sess.landing, page: location.pathname + location.search,
+        firstReferrer: firstSrc.ref || 'direct / none', firstLanding: firstSrc.landing || '',
+        pages: sess.pages.length, timeOnSite: mins < 1 ? 'under a minute' : mins + ' min' },
+      device: { type: touch ? (Math.min(screen.width, screen.height) < 600 ? 'phone' : 'tablet / touch') : 'desktop / laptop',
+        os: realOs(osOf(ua), hints), browser: browserOf(ua), screen: screen.width + '×' + screen.height + ' @' + (window.devicePixelRatio || 1) + 'x',
+        viewport: innerWidth + '×' + innerHeight, language: (n.languages && n.languages.join(', ')) || n.language || '',
+        timezone: tz, dark: matchMedia('(prefers-color-scheme: dark)').matches, touch: touch }
+    };
+  }
   function logAsked(q) { sess.asked.push(q.slice(0, 120)); sess.asked = sess.asked.slice(-15); saveSess(); }
   function browserOf(ua) {
     var m = ua.match(/(Edg|OPR|Firefox|SamsungBrowser|CriOS|FxiOS|Chrome)\/([\d.]+)/) || (/Safari\//.test(ua) && ua.match(/Version\/([\d.]+)/) && ['', 'Safari', ua.match(/Version\/([\d.]+)/)[1]]);
@@ -1038,13 +1098,15 @@
   // Contact form (sends through sendMail, shared with the terminal).
   (function () {
     var f = $('contact'), btn = $('sendBtn'), msg = $('formMsg');
-    f.addEventListener('input', function () { loadMail().catch(function () {}); btn.disabled = !f.checkValidity(); msg.textContent = ''; msg.className = 'form-msg'; });
+    var started = 0;
+    f.addEventListener('input', function () { started = started || Date.now(); if (CONTACT_WORKER) loadTurnstile().catch(function () {}); else loadMail().catch(function () {}); btn.disabled = !f.checkValidity(); msg.textContent = ''; msg.className = 'form-msg'; });
     f.onsubmit = function (e) {
       e.preventDefault();
       if (!f.checkValidity()) return;
       btn.disabled = true; btn.textContent = 'Sending…';
-      sendMail({ fullname: f.fullname.value.trim(), email: f.email.value.trim(), message: f.message.value.trim() }, 'contact form')
-        .then(function () { f.reset(); msg.className = 'form-msg ok'; msg.textContent = 'Sent. I’ll get back to you within a day.'; })
+      sendMail({ fullname: f.fullname.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(), message: f.message.value.trim(),
+        website: f.website.value, started: started }, 'contact form')
+        .then(function () { started = 0; f.reset(); msg.className = 'form-msg ok'; msg.textContent = 'Sent. I’ll get back to you within a day.'; })
         .catch(function () { btn.disabled = false; msg.className = 'form-msg err'; msg.innerHTML = 'That didn’t go through. Try again, or email <a href="mailto:' + EMAIL + '">' + EMAIL + '</a>.'; })
         .then(function () { btn.textContent = 'Send message'; });
     };
