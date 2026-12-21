@@ -70,15 +70,16 @@ export function buildEmail(body, req) {
   return { subject: 'New lead: ' + (name || 'no name') + ' (' + where + ')' + (flag ? ' ⚠' : ''), summary, text };
 }
 
-// Same request as ~/.local/bin/reach-sarthak: lands in Sarthak's WhatsApp via homeAgent.
+// homeAgent's "contact-worker" source: forward-only, accepts just event "lead" and passes the text to Sarthak's
+// WhatsApp with no AI turn. Its own secret, never the macbook one (that one can prompt homeAgent).
 export async function reachHome(text, env) {
   if (!env.REACH_SECRET) return false;
-  const body = JSON.stringify({ agentId: 'main', event: 'reach', payload: { text } });
+  const body = JSON.stringify({ agentId: 'main', event: 'lead', payload: { text } });
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.REACH_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = [...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body)))].map(b => b.toString(16).padStart(2, '0')).join('');
   try {
     const r = await fetch(env.REACH_URL || 'https://reach.filedownloader.in/event', { method: 'POST', body,
-      headers: { 'Content-Type': 'application/json', 'X-Source': 'macbook', 'X-Signature': 'sha256=' + sig } });
+      headers: { 'Content-Type': 'application/json', 'X-Source': 'contact-worker', 'X-Signature': 'sha256=' + sig } });
     return r.ok;
   } catch { return false; }
 }

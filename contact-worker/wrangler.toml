@@ -27,7 +27,8 @@ id = "PASTE_LEADS_NAMESPACE_ID"
 
 # Secrets (set with `wrangler secret put`, never committed):
 #   TURNSTILE_SECRET     Cloudflare dashboard → Turnstile → add widget (mode: Invisible, hostname sarthakchhabra.com)
-#   REACH_SECRET         same value as REACH_SARTHAK_SECRET in ~/.zshrc (signs the homeAgent → WhatsApp message)
+#   REACH_SECRET         homeAgent's own secret for the "contact-worker" source (NOT REACH_SARTHAK_SECRET, which can
+#                        prompt homeAgent). Signs the lead → WhatsApp message.
 #   EMAILJS_PRIVATE_KEY  optional; only if leads should also go by email. Then also set EMAILJS_PUBLIC_KEY, allow
 #                        "API access from non-browser applications" in EmailJS → Account → Security, and set the
 #                        template Subject to {{subject}}. Without it, no EmailJS dashboard work is needed.
@@ -37,7 +38,9 @@ id = "PASTE_LEADS_NAMESPACE_ID"
 #   npx wrangler login
 #   npx wrangler kv namespace create LEADS            # paste the id above
 #   npx wrangler secret put TURNSTILE_SECRET
-#   source ~/.zshrc; printf %s "$REACH_SARTHAK_SECRET" | npx wrangler secret put REACH_SECRET
+#   source ~/.lan-drop.env; curl -s -H "Authorization: Bearer $DROP_TOKEN" \
+#     http://Sherkhans-Mac-mini.local:9930/out/contact-worker-secret.txt | npx wrangler secret put REACH_SECRET
+#   (never print it; then tell homeAgent it is stored so it removes the file)
 #   npx wrangler deploy
 # Then in app.js set CONTACT_WORKER to the printed URL + "/contact" and TURNSTILE_SITEKEY to the widget's site key.
 # Leads not delivered to WhatsApp:  npx wrangler kv key list --binding LEADS --remote   (metadata whatsapp:false)

@@ -24,10 +24,10 @@ let sent = 0, verified = 0, emails = 0, reachUp = true, lastReach;
 globalThis.fetch = async (url, init) => {
   if (String(url).includes('turnstile')) { verified++; return Response.json({ success: init.body.get('response') === 'good', hostname: 'sarthakchhabra.com' }); }
   if (String(url).includes('emailjs')) { emails++; return new Response('OK'); }
-  // reach: same body shape and signature as ~/.local/bin/reach-sarthak
+  // homeAgent's contact-worker source: event "lead", HMAC sha256 of the exact body
   assert.equal(init.headers['X-Signature'], 'sha256=' + createHmac('sha256', 'shh').update(init.body).digest('hex'));
-  assert.equal(init.headers['X-Source'], 'macbook');
-  lastReach = JSON.parse(init.body); assert.equal(lastReach.event, 'reach'); assert.equal(lastReach.agentId, 'main');
+  assert.equal(init.headers['X-Source'], 'contact-worker');
+  lastReach = JSON.parse(init.body); assert.equal(lastReach.event, 'lead'); assert.equal(lastReach.agentId, 'main');
   sent++; return new Response(reachUp ? '{"accepted":true}' : 'down', { status: reachUp ? 202 : 503 });
 };
 const kv = new Map(); const LEADS = { put: async (k, v, o) => { kv.set(k, { v: JSON.parse(v), meta: o.metadata }); } };
