@@ -2,10 +2,23 @@
 // network), drop obvious spam, and send the email through EmailJS with the same service and template as before.
 
 const MIN_FILL_MS = 3000;           // a human takes longer than this to fill the form
-const RATE = { max: 5, windowMs: 10 * 60 * 1000 }; // per IP
-// ponytail: per-isolate memory, so the limit resets when Cloudflare recycles the Worker. Move to a KV or the
-// Rate Limiting binding if spam ever gets through.
+const MAX_BYTES = 10 * 1024;        // a real message with all its details is ~3 KB
+const RATE = { max: 3, windowMs: 10 * 60 * 1000 }; // per IP
+// The PER_IP / GLOBAL Rate Limiting bindings (wrangler.toml) are the real limits, but they only count per 10 s or 60 s.
+// ponytail: this 3-per-10-min layer is per-isolate memory and resets when Cloudflare recycles the Worker; move it to
+// a Durable Object if spam ever gets past the bindings.
 const hits = new Map();
+
+async function humanCheck(token, ip, env) {
+  if (!env.TURNSTILE_SECRET) return false; // fail closed: a missing secret must not open the door
+  if (typeof token !== 'string' || !token || token.length > 2048) return false;
+  const form = new FormData();
+  form.append('secret', env.TURNSTILE_SECRET); form.append('response', token); form.append('remoteip', ip);
+  try {
+    const r = await (await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form })).json();
+    return r.success === true && (!env.TURNSTILE_HOSTNAMES || env.TURNSTILE_HOSTNAMES.split(',').includes(r.hostname));
+  } catch { return false; }
+}
 
 const DISPOSABLE = ['example.com', 'example.org', 'example.net', 'test.com', 'mailinator.com', 'guerrillamail.com',
   'guerrillamail.info', 'sharklasers.com', '10minutemail.com', 'tempmail.com', 'temp-mail.org', 'yopmail.com',
@@ -63,18 +76,33 @@ export default {
       'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin' };
     const reply = (status, msg) => new Response(JSON.stringify({ ok: status < 300, msg }), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
+    // Cheapest checks first; nothing below runs for a request that fails one.
+    if (!allowed.includes(origin)) return reply(403, 'origin not allowed');
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (new URL(req.url).pathname !== '/contact' || req.method !== 'POST') return reply(404, 'not found');
-    if (!allowed.includes(origin)) return reply(403, 'origin not allowed');
+    if (!/^application\/json/.test(req.headers.get('Content-Type') || '')) return reply(415, 'json only');
+    if (+(req.headers.get('Content-Length') || 0) > MAX_BYTES) return reply(413, 'too large');
+    const raw = await req.text();
+    if (raw.length > MAX_BYTES) return reply(413, 'too large');
 
     let body;
-    try { body = await req.json(); } catch { return reply(400, 'bad json'); }
-    if (!body || !body.fullname || !body.email || !body.message) return reply(400, 'missing fields');
-    if (String(body.message).length > 10000) return reply(400, 'message too long');
+    try { body = JSON.parse(raw); } catch { return reply(400, 'bad json'); }
+    if (!body || typeof body !== 'object') return reply(400, 'bad json');
+    const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
+
+    // Turnstile before anything else touches the message. Only verified humans count against the limits below,
+    // so bots can't use up the global cap and lock real visitors out.
+    if (!(await humanCheck(body.token, ip, env))) return reply(403, 'verification failed, reload the page and try again');
+
+    if (env.PER_IP && !(await env.PER_IP.limit({ key: ip })).success) return reply(429, 'too many messages, try again later');
+    if (env.GLOBAL && !(await env.GLOBAL.limit({ key: 'all' })).success) return reply(429, 'busy, try again in a minute');
+    if (rateLimited(ip)) return reply(429, 'too many messages, try again later');
+
+    for (const k of ['fullname', 'email', 'message']) if (typeof body[k] !== 'string' || !body[k].trim()) return reply(400, 'missing ' + k);
+    if (body.fullname.length > 200 || body.email.length > 254 || String(body.phone || '').length > 40) return reply(400, 'field too long');
     // Spam: answer "ok" so bots don't learn what tripped them, and send nothing.
     if (body.website) return reply(200, 'ok');
     if (typeof body.ms === 'number' && body.ms < MIN_FILL_MS) return reply(200, 'ok');
-    if (rateLimited(req.headers.get('CF-Connecting-IP') || 'unknown')) return reply(429, 'too many messages, try again later');
 
     const { subject, text } = buildEmail(body, req);
     const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {

@@ -268,7 +268,29 @@
   }
   // The contact Worker (contact-worker/) adds IP, location and a spam check, then sends through the same EmailJS template.
   // Empty until it is deployed; while empty, or if the Worker is down, mail goes straight to EmailJS as before.
-  var CONTACT_WORKER = '';
+  var CONTACT_WORKER = '', TURNSTILE_SITEKEY = ''; // site key from Cloudflare → Turnstile (Invisible widget)
+  // Cloudflare Turnstile, invisible: proves a browser is behind the send. Loads on first use; a token works once.
+  var tsLoad, tsWidget, tsToken = '', tsWait = [];
+  function tsDone(t) { tsToken = t; tsWait.splice(0).forEach(function (f) { f(t); }); }
+  function loadTurnstile() {
+    return tsLoad || (tsLoad = new Promise(function (res, rej) {
+      var el = document.createElement('script');
+      el.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      el.onload = function () {
+        var box = document.createElement('div'); box.hidden = true; document.body.appendChild(box);
+        tsWidget = window.turnstile.render(box, { sitekey: TURNSTILE_SITEKEY, callback: tsDone,
+          'expired-callback': function () { tsToken = ''; }, 'error-callback': function () { tsDone(''); } });
+        res();
+      };
+      el.onerror = function (e) { tsLoad = null; rej(e); }; document.head.appendChild(el);
+    }));
+  }
+  function turnstileToken() { // resolves '' if it can't get one in 8 s; the Worker then refuses and the visitor sees the email fallback
+    return loadTurnstile().then(function () {
+      return tsToken || new Promise(function (res) { tsWait.push(res); setTimeout(function () { res(''); }, 8000); });
+    }, function () { return ''; });
+  }
+  function turnstileReset() { tsToken = ''; try { window.turnstile.reset(tsWidget); } catch (e) {} }
   function sendMail(fields, via) { // fields: { fullname, email, message, phone?, website? (honeypot), started? }; visit details ride along
     var uad = navigator.userAgentData; // Chromium only: the real OS version and device model (the UA string freezes them)
     var hints = uad && uad.getHighEntropyValues ? uad.getHighEntropyValues(['platformVersion', 'model', 'architecture']).catch(function () { return null; }) : Promise.resolve(null);
@@ -281,10 +303,12 @@
         });
       };
       if (!CONTACT_WORKER) return direct();
-      return fetch(CONTACT_WORKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-        fullname: fields.fullname, email: fields.email, phone: fields.phone || '', message: fields.message, website: fields.website || '',
-        ms: Date.now() - (fields.started || sess.start), via: via, visitor: visitor, client: clientInfo(h) }) })
-        .then(function (r) {
+      return turnstileToken().then(function (token) {
+        turnstileReset();
+        return fetch(CONTACT_WORKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          fullname: fields.fullname, email: fields.email, phone: fields.phone || '', message: fields.message, website: fields.website || '',
+          token: token, ms: Date.now() - (fields.started || sess.start), via: via, visitor: visitor, client: clientInfo(h) }) });
+      }).then(function (r) {
           if (r.ok) return r;
           if (r.status >= 500) return direct(); // Worker or mail service down: old path
           throw new Error('rejected ' + r.status); // spam guard said no: don't route around it
@@ -1075,7 +1099,7 @@
   (function () {
     var f = $('contact'), btn = $('sendBtn'), msg = $('formMsg');
     var started = 0;
-    f.addEventListener('input', function () { started = started || Date.now(); if (!CONTACT_WORKER) loadMail().catch(function () {}); btn.disabled = !f.checkValidity(); msg.textContent = ''; msg.className = 'form-msg'; });
+    f.addEventListener('input', function () { started = started || Date.now(); if (CONTACT_WORKER) loadTurnstile().catch(function () {}); else loadMail().catch(function () {}); btn.disabled = !f.checkValidity(); msg.textContent = ''; msg.className = 'form-msg'; });
     f.onsubmit = function (e) {
       e.preventDefault();
       if (!f.checkValidity()) return;
