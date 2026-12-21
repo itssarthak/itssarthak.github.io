@@ -70,18 +70,55 @@ export function buildEmail(body, req) {
   return { subject: 'New lead: ' + (name || 'no name') + ' (' + where + ')' + (flag ? ' ⚠' : ''), summary, text };
 }
 
-// homeAgent's "contact-worker" source: forward-only, accepts just event "lead" and passes the text to Sarthak's
-// WhatsApp with no AI turn. Its own secret, never the macbook one (that one can prompt homeAgent).
+// homeAgent's "contact-worker" source: forward-only, accepts just event "lead" and posts the text to the "Website Leads"
+// WhatsApp group with no AI turn. Its own secret, never the macbook one (that one can prompt homeAgent).
+// Delivered means HTTP 202 and nothing else.
 export async function reachHome(text, env) {
   if (!env.REACH_SECRET) return false;
-  const body = JSON.stringify({ agentId: 'main', event: 'lead', payload: { text } });
+  const body = JSON.stringify({ agentId: 'leads', event: 'lead', payload: { text } });
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.REACH_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = [...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body)))].map(b => b.toString(16).padStart(2, '0')).join('');
   try {
     const r = await fetch(env.REACH_URL || 'https://reach.filedownloader.in/event', { method: 'POST', body,
       headers: { 'Content-Type': 'application/json', 'X-Source': 'contact-worker', 'X-Signature': 'sha256=' + sig } });
-    return r.ok;
+    return r.status === 202;
   } catch { return false; }
+}
+
+// The queue, in KV. unsent:<id> waits for WhatsApp; delivered moves to lead:<id>; after GIVE_UP_MS it moves to failed:<id>.
+const MIN = 60 * 1000, GIVE_UP_MS = 7 * 24 * 60 * MIN, CRON_BATCH = 20;
+export const backoff = attempts => Math.min(5 * MIN * 2 ** Math.max(0, attempts - 1), 6 * 60 * MIN); // 5m, 10m, 20m … 6h
+const meta = r => ({ created: r.created, attempts: r.attempts, nextAt: r.nextAt });
+const queue = (env, r) => env.LEADS.put('unsent:' + r.id, JSON.stringify(r), { metadata: meta(r) });
+
+// One delivery attempt for a queued lead; updates the queue either way. Returns true when WhatsApp took it.
+export async function deliver(env, r, now = Date.now()) {
+  if (await reachHome(r.whatsapp, env)) {
+    await env.LEADS.put('lead:' + r.id, JSON.stringify({ ...r, sentAt: now }));
+    await env.LEADS.delete('unsent:' + r.id);
+    return true;
+  }
+  r.attempts++; r.nextAt = now + backoff(r.attempts);
+  await queue(env, r);
+  return false;
+}
+
+// Cron (every 5 min): retry what is due, give up on anything older than 7 days.
+export async function retryQueue(env, now = Date.now()) {
+  let cursor, done = 0;
+  do {
+    const page = await env.LEADS.list({ prefix: 'unsent:', cursor });
+    for (const k of page.keys) {
+      const m = k.metadata || {};
+      if (m.nextAt > now) continue;
+      if (done++ >= CRON_BATCH) return; // the rest wait for the next run (free plan: 50 outbound requests per run)
+      const r = JSON.parse(await env.LEADS.get(k.name));
+      if (!r) continue;
+      if (now - r.created > GIVE_UP_MS) { await env.LEADS.put('failed:' + r.id, JSON.stringify(r)); await env.LEADS.delete(k.name); continue; }
+      await deliver(env, r, now);
+    }
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
 }
 
 async function sendEmailJs(body, subject, text, env) {
@@ -97,7 +134,8 @@ async function sendEmailJs(body, subject, text, env) {
 }
 
 export default {
-  async fetch(req, env) {
+  async scheduled(event, env, ctx) { if (env.LEADS) ctx.waitUntil(retryQueue(env)); },
+  async fetch(req, env, ctx) {
     const origin = req.headers.get('Origin') || '';
     const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim());
     const cors = { 'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0] || '', 'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -133,17 +171,17 @@ export default {
     if (typeof body.ms === 'number' && body.ms < MIN_FILL_MS) return reply(200, 'ok');
 
     const { subject, summary, text } = buildEmail(body, req);
-    // 1) Store first, so a lead survives the Mac mini or the mail service being down.
-    const id = new Date().toISOString() + '-' + crypto.randomUUID().slice(0, 8);
-    const record = { id, subject, text, ip, sent: { whatsapp: false, email: false } };
-    const save = () => env.LEADS ? env.LEADS.put('lead:' + id, JSON.stringify(record),
-      { metadata: { subject, whatsapp: record.sent.whatsapp, email: record.sent.email } }).then(() => true, () => false) : Promise.resolve(false);
-    const stored = await save();
-    // 2) WhatsApp via homeAgent (primary). 3) EmailJS, only if its private key is set.
-    record.sent.whatsapp = await reachHome(subject + '\n\n' + summary, env);
-    if (env.EMAILJS_PRIVATE_KEY) record.sent.email = await sendEmailJs(body, subject, text, env);
-    if (stored) await save(); // record what went out; unsent leads stay marked whatsapp:false
-    if (!stored && !record.sent.whatsapp && !record.sent.email) return reply(502, 'could not deliver');
+    // 1) Queue first (unsent), so a lead survives the Mac mini being down. 2) Send now; one quick retry; then the cron.
+    const now = Date.now();
+    const r = { id: new Date(now).toISOString() + '-' + crypto.randomUUID().slice(0, 8), subject, text, whatsapp: subject + '\n\n' + summary,
+      ip, created: now, attempts: 0, nextAt: now };
+    let stored = false;
+    if (env.LEADS) stored = await queue(env, r).then(() => true, () => false);
+    let delivered = stored ? await deliver(env, r).catch(() => false) : await reachHome(r.whatsapp, env);
+    if (!delivered && stored) ctx.waitUntil(deliver(env, r).catch(() => false)); // the inline retry, after we answer
+    // 3) EmailJS, only if its private key is set.
+    const emailed = env.EMAILJS_PRIVATE_KEY ? await sendEmailJs(body, subject, text, env) : false;
+    if (!stored && !delivered && !emailed) return reply(502, 'could not deliver');
     return reply(200, 'ok');
   }
 };

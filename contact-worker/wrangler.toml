@@ -19,6 +19,10 @@ name = "GLOBAL"
 namespace_id = "1002"
 simple = { limit = 10, period = 60 }   # 10 messages per minute across everyone
 
+# Retries leads that WhatsApp didn't take yet (backoff 5 min → 6 h, gives up after 7 days).
+[triggers]
+crons = ["*/5 * * * *"]
+
 # Every lead is saved here before anything is sent. Create it once and paste the id it prints:
 #   npx wrangler kv namespace create LEADS
 [[kv_namespaces]]
@@ -43,5 +47,6 @@ id = "PASTE_LEADS_NAMESPACE_ID"
 #   (never print it; then tell homeAgent it is stored so it removes the file)
 #   npx wrangler deploy
 # Then in app.js set CONTACT_WORKER to the printed URL + "/contact" and TURNSTILE_SITEKEY to the widget's site key.
-# Leads not delivered to WhatsApp:  npx wrangler kv key list --binding LEADS --remote   (metadata whatsapp:false)
+# Queue: unsent:<id> waiting · lead:<id> delivered · failed:<id> gave up after 7 days.
+#   npx wrangler kv key list --binding LEADS --remote --prefix unsent:
 # Self-check: node contact-worker/test.mjs
