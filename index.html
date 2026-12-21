@@ -8,7 +8,7 @@
 <meta name="description" content="Sarthak Chhabra, SDE 3 at MongoDB. This portfolio is a live system: scrub back through time, ask it anything, or open the terminal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261106a">
+<link rel="stylesheet" href="style.css?v=20261221a">
 <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !/bot|crawl|spider|slurp/i.test(navigator.userAgent)) document.documentElement.classList.add('sw-boot'); /* swarm.js lifts this */</script>
 <link rel="stylesheet" href="term.css">
 <link rel="icon" type="image/png" href="/assets/images/my-avatar.png">
@@ -130,8 +130,11 @@
         <label>Name<input id="cf-name" name="fullname" autocomplete="name" required data-form-input></label>
         <label>Email<input id="cf-email" name="email" type="email" autocomplete="email" required data-form-input></label>
       </div>
+      <label>Phone / WhatsApp <small>(optional)</small><input id="cf-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"></label>
+      <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
       <label>Message<textarea id="cf-message" name="message" rows="4" required placeholder="What are you building?" data-form-input></textarea></label>
       <div class="send-row"><button class="btn p" type="submit" id="sendBtn" disabled>Send message</button><span class="form-msg" id="formMsg" role="status" aria-live="polite"></span></div>
+      <p class="form-note">We log your IP, location and device to prevent spam.</p>
     </form>
     <p class="or">Or reach me directly:</p>
     <div class="btns">
@@ -143,7 +146,7 @@
   </div>
 </footer>
 
-<script src="app.js?v=20261022a"></script>
+<script src="app.js?v=20261221a"></script>
 <script src="/assets/js/avatar.js" defer></script>
 <script src="/assets/js/swarm.js?v=20261110b" defer></script>
 </body>

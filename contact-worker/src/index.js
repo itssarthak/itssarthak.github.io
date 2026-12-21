@@ -1,0 +1,89 @@
+// POST /contact: the portfolio's contact form lands here. We add what only the server can see (IP, rough location,
+// network), drop obvious spam, and send the email through EmailJS with the same service and template as before.
+
+const MIN_FILL_MS = 3000;           // a human takes longer than this to fill the form
+const RATE = { max: 5, windowMs: 10 * 60 * 1000 }; // per IP
+// ponytail: per-isolate memory, so the limit resets when Cloudflare recycles the Worker. Move to a KV or the
+// Rate Limiting binding if spam ever gets through.
+const hits = new Map();
+
+const DISPOSABLE = ['example.com', 'example.org', 'example.net', 'test.com', 'mailinator.com', 'guerrillamail.com',
+  'guerrillamail.info', 'sharklasers.com', '10minutemail.com', 'tempmail.com', 'temp-mail.org', 'yopmail.com',
+  'trashmail.com', 'getnada.com', 'dispostable.com', 'throwawaymail.com', 'maildrop.cc', 'fakeinbox.com',
+  'mailnesia.com', 'emailondeck.com', 'mintemail.com', 'mohmal.com', 'tempail.com', 'burnermail.io'];
+
+export function emailFlag(email) {
+  const at = String(email || '').toLowerCase().trim();
+  const domain = at.split('@')[1] || '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(at)) return 'looks invalid';
+  if (DISPOSABLE.some(d => domain === d || domain.endsWith('.' + d))) return 'disposable / fake domain (' + domain + ')';
+  if (/^(test|asdf|qwerty|abc|aaa+|xxx+|fake|none|no-?reply)@/.test(at)) return 'looks made up';
+  return '';
+}
+
+function rateLimited(ip, now = Date.now()) {
+  const list = (hits.get(ip) || []).filter(t => now - t < RATE.windowMs);
+  list.push(now); hits.set(ip, list);
+  if (hits.size > 5000) hits.clear(); // keep memory bounded
+  return list.length > RATE.max;
+}
+
+const line = (k, v) => (v === undefined || v === null || v === '' ? null : (k + ':').padEnd(16) + v);
+const section = (title, rows) => '———— ' + title + ' ————\n' + rows.filter(Boolean).join('\n');
+
+export function buildEmail(body, req) {
+  const cf = req.cf || {}, h = req.headers, c = body.client || {}, s = c.source || {}, d = c.device || {};
+  const where = [cf.city, cf.country].filter(Boolean).join(', ') || 'unknown location';
+  const flag = emailFlag(body.email);
+  const name = String(body.fullname || '').trim();
+  const text = [
+    section('Message', [String(body.message || '').trim()]),
+    section('Contact', [line('name', name), line('email', body.email + (flag ? '  ⚠ ' + flag : '')), line('phone', body.phone), line('sent via', body.via)]),
+    section('Location', [line('ip', h.get('CF-Connecting-IP')), line('city', cf.city), line('region', cf.region),
+      line('country', cf.country), line('postal', cf.postalCode),
+      line('lat/long', cf.latitude ? cf.latitude + ', ' + cf.longitude + '  https://maps.google.com/?q=' + cf.latitude + ',' + cf.longitude : ''),
+      line('timezone', cf.timezone), line('network', cf.asn ? 'AS' + cf.asn + ' ' + (cf.asOrganization || '') : '')]),
+    section('Device', [line('type', d.type), line('os', d.os), line('browser', d.browser), line('screen', d.screen),
+      line('viewport', d.viewport), line('language', d.language || h.get('Accept-Language')), line('timezone', d.timezone),
+      line('dark mode', d.dark === undefined ? '' : d.dark ? 'yes' : 'no'), line('touch', d.touch === undefined ? '' : d.touch ? 'yes' : 'no'),
+      line('user agent', h.get('User-Agent'))]),
+    section('Source', [line('referrer', s.referrer || 'direct / none'), line('utm', s.utm), line('gclid', s.gclid), line('fbclid', s.fbclid),
+      line('landing page', s.landing), line('current page', s.page), line('first referrer', s.firstReferrer), line('first landing', s.firstLanding),
+      line('pages viewed', s.pages), line('time on site', s.timeOnSite), line('origin', h.get('Origin')), line('referer hdr', h.get('Referer'))]),
+    body.visitor ? section('Visitor details (from the browser)', [String(body.visitor)]) : null
+  ].filter(Boolean).join('\n\n');
+  return { subject: 'New lead: ' + (name || 'no name') + ' (' + where + ')' + (flag ? ' ⚠' : ''), text };
+}
+
+export default {
+  async fetch(req, env) {
+    const origin = req.headers.get('Origin') || '';
+    const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim());
+    const cors = { 'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0] || '', 'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin' };
+    const reply = (status, msg) => new Response(JSON.stringify({ ok: status < 300, msg }), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (new URL(req.url).pathname !== '/contact' || req.method !== 'POST') return reply(404, 'not found');
+    if (!allowed.includes(origin)) return reply(403, 'origin not allowed');
+
+    let body;
+    try { body = await req.json(); } catch { return reply(400, 'bad json'); }
+    if (!body || !body.fullname || !body.email || !body.message) return reply(400, 'missing fields');
+    if (String(body.message).length > 10000) return reply(400, 'message too long');
+    // Spam: answer "ok" so bots don't learn what tripped them, and send nothing.
+    if (body.website) return reply(200, 'ok');
+    if (typeof body.ms === 'number' && body.ms < MIN_FILL_MS) return reply(200, 'ok');
+    if (rateLimited(req.headers.get('CF-Connecting-IP') || 'unknown')) return reply(429, 'too many messages, try again later');
+
+    const { subject, text } = buildEmail(body, req);
+    const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ service_id: env.EMAILJS_SERVICE_ID, template_id: env.EMAILJS_TEMPLATE_ID,
+        user_id: env.EMAILJS_PUBLIC_KEY, accessToken: env.EMAILJS_PRIVATE_KEY,
+        template_params: { fullname: body.fullname, email: body.email, subject, message: text } })
+    });
+    if (!res.ok) return reply(502, 'mail service failed: ' + res.status);
+    return reply(200, 'ok');
+  }
+};

@@ -1,0 +1,18 @@
+name = "sarthak-contact"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://sarthakchhabra.com,https://www.sarthakchhabra.com,http://localhost:8765"
+EMAILJS_SERVICE_ID = "service_okhl58i"
+EMAILJS_TEMPLATE_ID = "template_k5j1ftq"
+
+# Secrets (set with `wrangler secret put`, never committed):
+#   EMAILJS_PUBLIC_KEY   EmailJS account public key
+#   EMAILJS_PRIVATE_KEY  EmailJS account private key (Account → API keys)
+#
+# Deploy (from this folder):  npx wrangler login && npx wrangler secret put EMAILJS_PUBLIC_KEY \
+#   && npx wrangler secret put EMAILJS_PRIVATE_KEY && npx wrangler deploy
+# Then put the printed URL + "/contact" into CONTACT_WORKER in app.js.
+# EmailJS dashboard: Account → Security → allow "API access from non-browser applications", and set the
+# template's Subject to {{subject}}. Self-check: node contact-worker/test.mjs
