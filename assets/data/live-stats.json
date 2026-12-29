@@ -1,16 +1,15 @@
 {
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "askmyastro": {
-    "users": 5801,
-    "pageviews": 17520,
-    "visits": 6655,
-    "engaged": 5122,
-    "seconds": 268974,
+    "users": 5812,
+    "pageviews": 17530,
+    "visits": 6659,
+    "engaged": 5125,
+    "seconds": 269058,
     "series": {
       "metric": "users",
-      "from": "2026-11-28",
+      "from": "2026-11-29",
       "values": [
-        3,
         5,
         3,
         7,
@@ -39,23 +38,23 @@
         13,
         10,
         11,
-        20
+        20,
+        11
       ]
     }
   },
   "filedownloader": {
-    "users": 9042,
-    "pageviews": 30894,
-    "visits": 11442,
-    "engaged": 9447,
-    "seconds": 985659,
-    "downloads": 933659,
-    "kb": 322816791.3634885,
+    "users": 9059,
+    "pageviews": 30925,
+    "visits": 11497,
+    "engaged": 9488,
+    "seconds": 987117,
+    "downloads": 939062,
+    "kb": 329268186.83478975,
     "series": {
       "metric": "downloads",
-      "from": "2026-11-28",
+      "from": "2026-11-29",
       "values": [
-        9492,
         1233,
         2052,
         812,
@@ -84,23 +83,23 @@
         1251,
         325,
         1217,
-        1821
+        1821,
+        1787
       ]
     }
   },
   "discretedocs": {
-    "users": 287,
-    "pageviews": 537,
-    "visits": 354,
-    "engaged": 132,
-    "seconds": 7634,
+    "users": 288,
+    "pageviews": 539,
+    "visits": 356,
+    "engaged": 133,
+    "seconds": 7640,
     "files": 69,
     "kb": 1049537,
     "series": {
       "metric": "files",
-      "from": "2026-11-28",
+      "from": "2026-11-29",
       "values": [
-        0,
         0,
         0,
         0,
@@ -129,6 +128,7 @@
         0,
         0,
         0,
+        0,
         0
       ]
     }
@@ -142,9 +142,8 @@
     "seconds": 1993,
     "series": {
       "metric": "users",
-      "from": "2026-11-28",
+      "from": "2026-11-29",
       "values": [
-        0,
         0,
         0,
         1,
@@ -173,21 +172,21 @@
         0,
         1,
         1,
+        0,
         0
       ]
     }
   },
   "portfolio": {
-    "users": 333,
-    "pageviews": 983,
-    "visits": 555,
+    "users": 334,
+    "pageviews": 984,
+    "visits": 556,
     "engaged": 311,
     "seconds": 24212,
     "series": {
       "metric": "visits",
-      "from": "2026-11-28",
+      "from": "2026-11-29",
       "values": [
-        1,
         2,
         0,
         5,
@@ -216,13 +215,14 @@
         0,
         4,
         3,
-        2
+        2,
+        1
       ]
     }
   },
   "castbar": {
-    "clones": 200,
-    "uniques": 129,
+    "clones": 201,
+    "uniques": 130,
     "views": 45,
     "viewers": 39,
     "stars": 0,
@@ -611,6 +611,10 @@
       "2026-12-27": [
         0,
         0
+      ],
+      "2026-12-28": [
+        1,
+        1
       ]
     },
     "viewDays": {
@@ -957,6 +961,10 @@
       "2026-12-27": [
         0,
         0
+      ],
+      "2026-12-28": [
+        0,
+        0
       ]
     },
     "series": {
@@ -989,7 +997,8 @@
         1,
         0,
         1,
-        0
+        0,
+        1
       ]
     },
     "downloads": 13
@@ -997,8 +1006,8 @@
   "eyeshift": {
     "clones": 280,
     "uniques": 200,
-    "views": 334,
-    "viewers": 151,
+    "views": 340,
+    "viewers": 153,
     "stars": 5,
     "forks": 1,
     "days": {
@@ -1321,6 +1330,10 @@
       "2026-12-27": [
         1,
         1
+      ],
+      "2026-12-28": [
+        0,
+        0
       ]
     },
     "viewDays": {
@@ -1643,13 +1656,16 @@
       "2026-12-27": [
         0,
         0
+      ],
+      "2026-12-28": [
+        6,
+        2
       ]
     },
     "series": {
       "metric": "clones",
-      "from": "2026-11-28",
+      "from": "2026-11-29",
       "values": [
-        2,
         1,
         0,
         1,
@@ -1678,16 +1694,17 @@
         3,
         5,
         3,
-        1
+        1,
+        0
       ]
     }
   },
   "switchboard": {
-    "clones": 900,
-    "uniques": 463,
+    "clones": 903,
+    "uniques": 465,
     "views": 29,
     "viewers": 24,
-    "stars": 3,
+    "stars": 4,
     "forks": 1,
     "days": {
       "2026-08-13": [
@@ -2237,6 +2254,10 @@
       "2026-12-27": [
         3,
         3
+      ],
+      "2026-12-28": [
+        3,
+        2
       ]
     },
     "viewDays": {
@@ -2583,13 +2604,16 @@
       "2026-12-27": [
         0,
         0
+      ],
+      "2026-12-28": [
+        0,
+        0
       ]
     },
     "series": {
       "metric": "clones",
-      "from": "2026-11-28",
+      "from": "2026-11-29",
       "values": [
-        2,
         3,
         2,
         1,
@@ -2618,6 +2642,7 @@
         6,
         1,
         1,
+        3,
         3
       ]
     }
